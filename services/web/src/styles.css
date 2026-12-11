@@ -2,7 +2,7 @@
 
 :root {
   font-family: "DM Sans", sans-serif;
-  color: #1274d6;
+  color: #172a3d;
   background: var(--page-bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -49,6 +49,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .button-small { padding: 10px 15px; font-size: 12px; }
 .button-primary { background: var(--blue); color: #fff; box-shadow: 0 6px 15px rgba(39, 104, 217, .16); }
 .button-primary:hover:not(:disabled) { background: var(--blue-dark); box-shadow: 0 8px 18px rgba(39, 104, 217, .22); }
+.hero-buttons .button-primary, .bottom-cta .button-primary { background: #2563eb; box-shadow: 0 6px 15px rgba(37, 99, 235, .2); }
+.hero-buttons .button-primary:hover:not(:disabled), .bottom-cta .button-primary:hover:not(:disabled) { background: #1d4ed8; box-shadow: 0 8px 18px rgba(37, 99, 235, .26); }
 .button-quiet { color: #4c5c6e; background: transparent; }
 .button-quiet:hover { background: #f4f7fb; }
 .button-outline { border: 1px solid #dfe6ef; color: #506074; background: #fff; }
