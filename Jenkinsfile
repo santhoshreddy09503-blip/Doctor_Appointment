@@ -6,11 +6,6 @@ pipeline {
         nodejs 'Node.js 22.x'
     }
 
-    environment {
-        API_DIR = 'services/api'
-        WEB_DIR = 'services/web'
-    }
-
     stages {
         stage('Checkout') {
             steps {
@@ -31,7 +26,7 @@ pipeline {
         stage('Install Backend Dependencies') {
             steps {
                 dir('services/api') {
-                    sh 'npm install'
+                    sh 'npm ci'
                 }
             }
         }
@@ -45,7 +40,7 @@ pipeline {
         stage('Install Frontend Dependencies') {
             steps {
                 dir('services/web') {
-                    sh 'npm install'
+                    sh 'npm ci'
                 }
             }
         }
@@ -55,15 +50,28 @@ pipeline {
                 sh 'npm --prefix services/web run build'
             }
         }
+
+        stage('Deploy to EC2') {
+            steps {
+                echo 'Deploying application to production EC2'
+                sh '''
+                    sudo -n /usr/local/sbin/deploy-doctor-appointment
+                '''
+            }
+        }
     }
 
     post {
         success {
-            echo 'Doctor Appointment build completed successfully!'
+            echo 'Doctor Appointment build and deployment completed successfully!'
         }
 
         failure {
-            echo 'Build failed. Check the Jenkins console output.'
+            echo 'Pipeline failed. Check the Jenkins console output.'
         }
     }
 }
+
+
+
+    
