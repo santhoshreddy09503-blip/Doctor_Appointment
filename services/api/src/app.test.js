@@ -37,7 +37,6 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const supertest_1 = __importDefault(require("supertest"));
-const vitest_1 = require("vitest");
 const app_1 = require("./app");
 const routes_1 = require("./routes");
 const store_1 = require("./store");
@@ -54,21 +53,21 @@ async function signup(name, email, role = "patient") {
         phone,
         role,
     });
-    (0, vitest_1.expect)(start.status).toBe(202);
-    (0, vitest_1.expect)(start.body.expiresInSeconds).toBe(300);
+    (0, expect)(start.status).toBe(202);
+    (0, expect)(start.body.expiresInSeconds).toBe(300);
     const response = await (0, supertest_1.default)(app).post("/api/auth/otp/verify").send({
         challengeId: start.body.challengeId,
         otp: "123456",
     });
-    (0, vitest_1.expect)(response.status).toBe(201);
+    (0, expect)(response.status).toBe(201);
     return response.body.token;
 }
-(0, vitest_1.beforeEach)(async () => {
+(0, beforeEach)(async () => {
     let requestNumber = 0;
-    vitest_1.vi.stubEnv("AUTHKEY", "test-authkey");
-    vitest_1.vi.stubEnv("WIDGET_ID", "test-widget");
-    vitest_1.vi.stubEnv("TOKEN_AUTH", "test-token-auth");
-    vitest_1.vi.stubGlobal("fetch", vitest_1.vi.fn(async (input, init) => {
+    vi.stubEnv("AUTHKEY", "test-authkey");
+    vi.stubEnv("WIDGET_ID", "test-widget");
+    vi.stubEnv("TOKEN_AUTH", "test-token-auth");
+    vi.stubGlobal("fetch", vi.fn(async (input, init) => {
         const url = String(input);
         const body = JSON.parse(String(init?.body || "{}"));
         if (url.endsWith("/sendOtp")) {
@@ -96,17 +95,17 @@ async function signup(name, email, role = "patient") {
     tokenOne = await signup("Alex Patient", "alex@example.com");
     tokenTwo = await signup("Sam Patient", "sam@example.com");
 });
-(0, vitest_1.afterEach)(() => {
-    vitest_1.vi.unstubAllGlobals();
-    vitest_1.vi.unstubAllEnvs();
+(0, afterEach)(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
 });
-(0, vitest_1.describe)("health checks", () => {
-    (0, vitest_1.it)("returns a healthy response at the API root", async () => {
+(0, describe)("health checks", () => {
+    (0, it)("returns a healthy response at the API root", async () => {
         await (0, supertest_1.default)(app).get("/").expect(200, { status: "ok" });
     });
 });
-(0, vitest_1.describe)("authentication and authorization", () => {
-    (0, vitest_1.it)("requires phone OTP for every role and blocks cross-role dashboards", async () => {
+(0, describe)("authentication and authorization", () => {
+    (0, it)("requires phone OTP for every role and blocks cross-role dashboards", async () => {
         const doctorToken = await signup("Dr. James Wilson", "doctor@example.com", "doctor");
         const receptionistToken = await signup("Desk Staff", "reception@example.com", "receptionist");
         const doctorStart = await (0, supertest_1.default)(app).post("/api/auth/login/start").send({
@@ -141,10 +140,10 @@ async function signup(name, email, role = "patient") {
             .get("/api/dashboard/doctor")
             .set("Authorization", `Bearer ${doctorToken}`)
             .expect(200);
-        (0, vitest_1.expect)(doctorLogin.body.token).toBeTypeOf("string");
-        (0, vitest_1.expect)(receptionistLogin.body.token).toBeTypeOf("string");
+        (0, expect)(doctorLogin.body.token).toBeTypeOf("string");
+        (0, expect)(receptionistLogin.body.token).toBeTypeOf("string");
     }, 20000);
-    (0, vitest_1.it)("rejects incorrect OTPs and expired challenge IDs", async () => {
+    (0, it)("rejects incorrect OTPs and expired challenge IDs", async () => {
         const start = await (0, supertest_1.default)(app).post("/api/auth/login/start").send({
             email: "alex@example.com",
             password,
@@ -165,8 +164,8 @@ async function signup(name, email, role = "patient") {
             phone,
             role: "patient",
         }).expect(202);
-        vitest_1.vi.useFakeTimers({ toFake: ["Date"] });
-        vitest_1.vi.setSystemTime(Date.now() + 5 * 60 * 1000 + 1);
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(Date.now() + 5 * 60 * 1000 + 1);
         try {
             await (0, supertest_1.default)(app).post("/api/auth/otp/verify").send({
                 challengeId: expiring.body.challengeId,
@@ -174,10 +173,10 @@ async function signup(name, email, role = "patient") {
             }).expect(410);
         }
         finally {
-            vitest_1.vi.useRealTimers();
+            vi.useRealTimers();
         }
     });
-    (0, vitest_1.it)("hashes passwords, signs in, and revokes a session on logout", async () => {
+    (0, it)("hashes passwords, signs in, and revokes a session on logout", async () => {
         const challenge = await (0, supertest_1.default)(app).post("/api/auth/login/start").send({
             email: "alex@example.com",
             password,
@@ -188,13 +187,13 @@ async function signup(name, email, role = "patient") {
             challengeId: challenge.body.challengeId,
             otp: "123456",
         }).expect(200);
-        (0, vitest_1.expect)(login.body.user.email).toBe("alex@example.com");
+        (0, expect)(login.body.user.email).toBe("alex@example.com");
         const rawPassword = [...(await Promise.resolve().then(() => __importStar(require("./store")))).store.users.values()][0].passwordHash;
-        (0, vitest_1.expect)(rawPassword).not.toBe(password);
+        (0, expect)(rawPassword).not.toBe(password);
         await (0, supertest_1.default)(app).post("/api/auth/logout").set("Authorization", `Bearer ${login.body.token}`).expect(204);
         await (0, supertest_1.default)(app).get("/api/auth/me").set("Authorization", `Bearer ${login.body.token}`).expect(401);
     });
-    (0, vitest_1.it)("rejects invalid credentials and protects appointment routes", async () => {
+    (0, it)("rejects invalid credentials and protects appointment routes", async () => {
         await (0, supertest_1.default)(app).post("/api/auth/login/start").send({
             email: "alex@example.com",
             password: "wrongpass",
@@ -205,24 +204,24 @@ async function signup(name, email, role = "patient") {
         await (0, supertest_1.default)(app).get("/api/auth/me").set("Authorization", "Bearer invalid").expect(401);
     });
 });
-(0, vitest_1.describe)("doctor directory", () => {
-    (0, vitest_1.it)("lists doctors, filters by specialty, and returns a doctor profile", async () => {
+(0, describe)("doctor directory", () => {
+    (0, it)("lists doctors, filters by specialty, and returns a doctor profile", async () => {
         const allDoctors = await (0, supertest_1.default)(app).get("/api/doctors").expect(200);
-        (0, vitest_1.expect)(allDoctors.body.doctors).toHaveLength(6);
+        (0, expect)(allDoctors.body.doctors).toHaveLength(6);
         const cardiologists = await (0, supertest_1.default)(app).get("/api/doctors?specialty=Cardiology").expect(200);
-        (0, vitest_1.expect)(cardiologists.body.doctors).toHaveLength(1);
-        (0, vitest_1.expect)(cardiologists.body.doctors[0].id).toBe("dr-james-wilson");
+        (0, expect)(cardiologists.body.doctors).toHaveLength(1);
+        (0, expect)(cardiologists.body.doctors[0].id).toBe("dr-james-wilson");
         const profile = await (0, supertest_1.default)(app).get("/api/doctors/dr-james-wilson").expect(200);
-        (0, vitest_1.expect)(profile.body.doctor.name).toBe("Dr. James Wilson");
+        (0, expect)(profile.body.doctor.name).toBe("Dr. James Wilson");
     });
 });
-(0, vitest_1.describe)("appointment ownership, validation, and conflicts", () => {
+(0, describe)("appointment ownership, validation, and conflicts", () => {
     const futureDate = () => {
         const date = new Date();
         date.setUTCDate(date.getUTCDate() + 2);
         return date.toISOString().slice(0, 10);
     };
-    (0, vitest_1.it)("allows only the owner to cancel an appointment", async () => {
+    (0, it)("allows only the owner to cancel an appointment", async () => {
         const created = await (0, supertest_1.default)(app)
             .post("/api/appointments")
             .set("Authorization", `Bearer ${tokenOne}`)
@@ -237,7 +236,7 @@ async function signup(name, email, role = "patient") {
             .set("Authorization", `Bearer ${tokenOne}`)
             .expect(200);
     });
-    (0, vitest_1.it)("validates booking date/time and rejects duplicate bookings", async () => {
+    (0, it)("validates booking date/time and rejects duplicate bookings", async () => {
         await (0, supertest_1.default)(app)
             .post("/api/appointments")
             .set("Authorization", `Bearer ${tokenOne}`)
@@ -248,14 +247,14 @@ async function signup(name, email, role = "patient") {
         await (0, supertest_1.default)(app).post("/api/appointments").set("Authorization", `Bearer ${tokenTwo}`).send(booking).expect(409);
         const ownAppointments = await (0, supertest_1.default)(app).get("/api/appointments").set("Authorization", `Bearer ${tokenOne}`);
         const otherAppointments = await (0, supertest_1.default)(app).get("/api/appointments").set("Authorization", `Bearer ${tokenTwo}`);
-        (0, vitest_1.expect)(ownAppointments.body.appointments).toHaveLength(1);
-        (0, vitest_1.expect)(ownAppointments.body.appointments[0].date).toBe(booking.date);
-        (0, vitest_1.expect)(otherAppointments.body.appointments).toHaveLength(0);
+        (0, expect)(ownAppointments.body.appointments).toHaveLength(1);
+        (0, expect)(ownAppointments.body.appointments[0].date).toBe(booking.date);
+        (0, expect)(otherAppointments.body.appointments).toHaveLength(0);
     });
-    (0, vitest_1.it)("rejects appointment times that have already passed today", () => {
+    (0, it)("rejects appointment times that have already passed today", () => {
         const now = new Date("2030-04-12T12:00:00.000Z");
-        (0, vitest_1.expect)((0, routes_1.appointmentTimeIsFuture)("2030-04-12", "09:00", now)).toBe(false);
-        (0, vitest_1.expect)((0, routes_1.appointmentTimeIsFuture)("2030-04-12", "13:00", now)).toBe(true);
-        (0, vitest_1.expect)((0, routes_1.appointmentTimeIsFuture)("2030-04-13", "09:00", now)).toBe(true);
+        (0, expect)((0, routes_1.appointmentTimeIsFuture)("2030-04-12", "09:00", now)).toBe(false);
+        (0, expect)((0, routes_1.appointmentTimeIsFuture)("2030-04-12", "13:00", now)).toBe(true);
+        (0, expect)((0, routes_1.appointmentTimeIsFuture)("2030-04-13", "09:00", now)).toBe(true);
     });
 });
