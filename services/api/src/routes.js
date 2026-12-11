@@ -19,6 +19,14 @@ function asyncRoute(handler) {
         void handler(req, res).catch(next);
     };
 }
+async function withAppointmentDetails(appointment, doctor) {
+    const patient = await (0, store_1.findUser)(appointment.userId);
+    return {
+        ...appointment,
+        doctor,
+        patientName: patient?.name || "Unknown patient",
+    };
+}
 const signupSchema = zod_1.z.object({
     name: zod_1.z.string().trim().min(2).max(80),
     email: zod_1.z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
@@ -535,10 +543,10 @@ exports.router.get("/doctors/:id/slots", asyncRoute(async (req, res) => {
 }));
 exports.router.get("/appointments", auth_1.requireAuth, (0, auth_1.requireRole)("patient"), asyncRoute(async (req, res) => {
     const doctors = new Map((await (0, store_1.listDoctors)()).map((doctor) => [doctor.id, doctor]));
-    const appointments = (await (0, store_1.listAppointments)())
+    const appointments = await Promise.all((await (0, store_1.listAppointments)())
         .filter((appointment) => appointment.userId === req.user?.id)
-        .map((appointment) => ({ ...appointment, doctor: doctors.get(appointment.doctorId) }))
-        .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+        .map((appointment) => withAppointmentDetails(appointment, doctors.get(appointment.doctorId))));
+    appointments.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
     return res.json({ appointments });
 }));
 exports.router.post("/appointments", auth_1.requireAuth, (0, auth_1.requireRole)("patient"), asyncRoute(async (req, res) => {
@@ -586,7 +594,7 @@ exports.router.post("/appointments", auth_1.requireAuth, (0, auth_1.requireRole)
         }
         throw error;
     }
-    return res.status(201).json({ appointment: { ...appointment, doctor } });
+    return res.status(201).json({ appointment: await withAppointmentDetails(appointment, doctor) });
 }));
 exports.router.delete("/appointments/:id", auth_1.requireAuth, (0, auth_1.requireRole)("patient"), asyncRoute(async (req, res) => {
     const appointment = await (0, store_1.findAppointment)(String(req.params.id));
@@ -672,10 +680,10 @@ exports.router.get("/dashboard/doctor", auth_1.requireAuth, (0, auth_1.requireRo
     if (!doctor) {
         return res.status(403).json({ error: "This doctor account is not linked to a doctor profile." });
     }
-    const appointments = (await (0, store_1.listAppointments)())
+    const appointments = await Promise.all((await (0, store_1.listAppointments)())
         .filter((appointment) => appointment.doctorId === doctorId && appointment.status === "confirmed")
-        .map((appointment) => ({ ...appointment, doctor }))
-        .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+        .map((appointment) => withAppointmentDetails(appointment, doctor)));
+    appointments.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
     return res.json({
         doctor,
         appointments,
@@ -687,9 +695,9 @@ exports.router.get("/dashboard/doctor", auth_1.requireAuth, (0, auth_1.requireRo
 }));
 exports.router.get("/dashboard/receptionist", auth_1.requireAuth, (0, auth_1.requireRole)("receptionist"), asyncRoute(async (_req, res) => {
     const doctors = new Map((await (0, store_1.listDoctors)()).map((doctor) => [doctor.id, doctor]));
-    const appointments = (await (0, store_1.listAppointments)())
-        .map((appointment) => ({ ...appointment, doctor: doctors.get(appointment.doctorId) }))
-        .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+    const appointments = await Promise.all((await (0, store_1.listAppointments)())
+        .map((appointment) => withAppointmentDetails(appointment, doctors.get(appointment.doctorId))));
+    appointments.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
     return res.json({
         appointments,
         stats: {

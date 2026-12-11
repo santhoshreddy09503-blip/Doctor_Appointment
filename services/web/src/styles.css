@@ -400,7 +400,7 @@ h1, h2, h3, p { margin-top: 0; }
 .dashboard-table-card { background: #fff; border: 1px solid #e3ebe6; border-radius: 12px; padding: 20px; }
 .dashboard-table-card h2 { margin: 0 0 16px; color: #2b453b; font: 800 16px "Manrope", sans-serif; }
 .dashboard-table { overflow-x: auto; }
-.dashboard-table-head, .dashboard-table-row { min-width: 650px; display: grid; grid-template-columns: 1.5fr 1fr .7fr .7fr; gap: 12px; align-items: center; }
+.dashboard-table-head, .dashboard-table-row { min-width: 820px; display: grid; grid-template-columns: 1.2fr 1.5fr 1.2fr .7fr .7fr; gap: 12px; align-items: center; }
 .dashboard-table-head { padding: 9px 12px; color: #86958e; background: #f5f8f6; border-radius: 7px; font-size: 9px; text-transform: uppercase; letter-spacing: .8px; }
 .dashboard-table-row { min-height: 55px; padding: 8px 12px; border-bottom: 1px solid #edf2ef; color: #53665e; font-size: 11px; }
 .status { width: fit-content; padding: 5px 8px; border-radius: 12px; text-transform: capitalize; }

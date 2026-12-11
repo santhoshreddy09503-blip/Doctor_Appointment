@@ -123,7 +123,11 @@ export function RoleAuth() {
         <h1>
           {challenge ? "Verify your phone" : mode === "signup" ? `Create ${roleLabels[role].toLowerCase()} account` : `Sign in as ${roleLabels[role].toLowerCase()}`}
         </h1>
-        <form className="role-form" onSubmit={submit}>
+        <form
+          key={`${role}-${mode}-${challenge ? "otp" : "credentials"}`}
+          className="role-form"
+          onSubmit={submit}
+        >
           {challenge ? (
             <>
               <p className="otp-copy">Enter the code sent to {challenge.maskedPhone}. It expires in {Math.ceil(challenge.expiresInSeconds / 60)} minutes.</p>
@@ -333,6 +337,7 @@ export function DoctorDashboard() {
 
 export function ReceptionistDashboard() {
   const [appointments, setAppointments] = useState([]);
+  const [appointmentDate, setAppointmentDate] = useState("");
   const [stats, setStats] = useState({ confirmed: 0, cancelled: 0, total: 0 });
   const [date, setDate] = useState(() => dateOffset(1));
   const [doctorSchedules, setDoctorSchedules] = useState([]);
@@ -383,20 +388,39 @@ export function ReceptionistDashboard() {
           </div>
         ) : <div className="dashboard-empty">No doctor schedules for this date.</div>}
       </section>
-      <AppointmentTable appointments={appointments} />
+      <AppointmentTable
+        appointments={appointments}
+        dateFilter={appointmentDate}
+        onDateFilterChange={setAppointmentDate}
+      />
     </DashboardShell>
   );
 }
 
-function AppointmentTable({ appointments }) {
+function AppointmentTable({ appointments, dateFilter, onDateFilterChange }) {
+  const visibleAppointments = dateFilter
+    ? appointments.filter((appointment) => appointment.date === dateFilter)
+    : appointments;
+
   return (
     <section className="dashboard-table-card">
       <h2>Appointments</h2>
-      {appointments.length ? (
+      {onDateFilterChange && (
+        <label className="availability-field">
+          Filter by date
+          <input
+            type="date"
+            value={dateFilter}
+            onChange={(event) => onDateFilterChange(event.target.value)}
+          />
+        </label>
+      )}
+      {visibleAppointments.length ? (
         <div className="dashboard-table">
-          <div className="dashboard-table-head"><span>Doctor</span><span>Date</span><span>Time</span><span>Status</span></div>
-          {appointments.map((appointment) => (
+          <div className="dashboard-table-head"><span>Patient</span><span>Doctor</span><span>Schedule date</span><span>Time</span><span>Status</span></div>
+          {visibleAppointments.map((appointment) => (
             <div className="dashboard-table-row" key={appointment.id}>
+              <span>{appointment.patientName || "Unknown patient"}</span>
               <span>{appointment.doctor?.name || "Assigned doctor"}</span>
               <span>{appointment.date}</span>
               <span>{appointment.time}</span>
@@ -404,7 +428,7 @@ function AppointmentTable({ appointments }) {
             </div>
           ))}
         </div>
-      ) : <div className="dashboard-empty">No appointments to display.</div>}
+      ) : <div className="dashboard-empty">{dateFilter ? "No appointments for this date." : "No appointments to display."}</div>}
     </section>
   );
 }
