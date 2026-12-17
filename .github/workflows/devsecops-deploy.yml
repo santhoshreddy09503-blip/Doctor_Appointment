@@ -89,7 +89,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: actions/checkout@v4
 
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
