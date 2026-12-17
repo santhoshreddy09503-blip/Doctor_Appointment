@@ -1,0 +1,194 @@
+
+name: Doctor Appointment DevSecOps
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+env:
+  API_IMAGE: yugandhar0050/doctor-appointment-api
+  WEB_IMAGE: yugandhar0050/doctor-appointment-web
+
+jobs:
+  verify:
+    name: Tests and security scanning
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            services/api/package-lock.json
+            services/web/package-lock.json
+
+      - name: Install API dependencies
+        working-directory: services/api
+        run: npm ci
+
+      - name: Run API tests
+        working-directory: services/api
+        run: npm test
+
+      - name: Install frontend dependencies
+        working-directory: services/web
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: services/web
+        run: npm run build
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+
+      - name: CodeQL analysis
+        uses: github/codeql-action/analyze@v4
+
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: sarif
+          output: trivy-fs.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Upload filesystem scan results
+        if: always() && hashFiles('trivy-fs.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-filesystem
+
+  publish:
+    name: Build, scan and push Docker images
+    runs-on: ubuntu-latest
+    needs: verify
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build API image
+        run: |
+          docker build \
+            -t "$API_IMAGE:$GITHUB_SHA" \
+            -t "$API_IMAGE:latest" \
+            ./services/api
+
+      - name: Build frontend image
+        run: |
+          docker build \
+            --build-arg VITE_API_BASE_URL=/api \
+            -t "$WEB_IMAGE:$GITHUB_SHA" \
+            -t "$WEB_IMAGE:latest" \
+            ./services/web
+
+      - name: Scan API image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: ${{ env.API_IMAGE }}:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Scan frontend image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: ${{ env.WEB_IMAGE }}:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Docker Hub login
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push images
+        run: |
+          docker push "$API_IMAGE:$GITHUB_SHA"
+          docker push "$API_IMAGE:latest"
+          docker push "$WEB_IMAGE:$GITHUB_SHA"
+          docker push "$WEB_IMAGE:latest"
+
+  deploy:
+    name: Deploy to AWS EC2
+    runs-on: ubuntu-latest
+    needs: publish
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_SSH_PORT: ${{ secrets.EC2_SSH_PORT }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "${EC2_SSH_PORT:-22}" -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+      - name: Copy Compose file to EC2
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_PORT: ${{ secrets.EC2_SSH_PORT }}
+        run: |
+          scp -i ~/.ssh/id_ed25519 \
+            -P "${EC2_SSH_PORT:-22}" \
+            compose.yaml \
+            "${EC2_USER}@${EC2_HOST}:/home/${EC2_USER}/Doctor_Appointment/compose.yaml"
+
+      - name: Pull and deploy
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_PORT: ${{ secrets.EC2_SSH_PORT }}
+        run: |
+          ssh -i ~/.ssh/id_ed25519 \
+            -p "${EC2_SSH_PORT:-22}" \
+            "${EC2_USER}@${EC2_HOST}" \
+            "cd /home/${EC2_USER}/Doctor_Appointment && IMAGE_TAG=${GITHUB_SHA} docker compose pull && IMAGE_TAG=${GITHUB_SHA} docker compose up -d --remove-orphans"
+
+      - name: Verify deployment
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_PORT: ${{ secrets.EC2_SSH_PORT }}
+        run: |
+          ssh -i ~/.ssh/id_ed25519 \
+            -p "${EC2_SSH_PORT:-22}" \
+            "${EC2_USER}@${EC2_HOST}" '
+              for attempt in $(seq 1 20); do
+                if curl --fail --silent http://127.0.0.1:8082/api/health; then
+                  echo
+                  exit 0
+                fi
+                sleep 5
+              done
+              echo "API health check failed"
+              exit 1
+            '

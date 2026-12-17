@@ -11,10 +11,7 @@ services:
       retries: 5
 
   doctor-api:
-    build:
-      context: ./services/api
-      dockerfile: Dockerfile
-    image: yugandhar0050/doctor-appointment-api:latest
+    image: yugandhar0050/doctor-appointment-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
     env_file:
       - .env
@@ -37,12 +34,7 @@ services:
       start_period: 30s
 
   doctor-web:
-    build:
-      context: ./services/web
-      dockerfile: Dockerfile
-      args:
-        VITE_API_BASE_URL: /api
-    image: yugandhar0050/doctor-appointment-web:latest
+    image: yugandhar0050/doctor-appointment-web:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
       - "8082:80"
