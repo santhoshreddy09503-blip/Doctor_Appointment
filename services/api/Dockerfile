@@ -1,5 +1,8 @@
 FROM node:22-alpine
 
+# Update Alpine OS packages to patched versions
+RUN apk upgrade --no-cache
+
 WORKDIR /app
 
 COPY package*.json ./
