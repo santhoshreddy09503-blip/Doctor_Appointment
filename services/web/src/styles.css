@@ -133,9 +133,9 @@ h1, h2, h3, p { margin-top: 0; }
 .doctor-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .doctor-card { overflow: hidden; border: 1px solid #e7ece8; border-radius: 16px; background: white; box-shadow: 0 4px 16px rgba(32, 66, 52, .035); transition: box-shadow .2s, transform .2s; }
 .doctor-card:hover { transform: translateY(-4px); box-shadow: 0 16px 34px rgba(32, 66, 52, .12); }
-.doctor-image { height: 195px; position: relative; overflow: hidden; background: #eaf2ed; }
-.doctor-image > img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center 30%; transition: transform .4s; }
-.doctor-card:hover .doctor-image > img { transform: scale(1.035); }
+.doctor-image { aspect-ratio: 4 / 3; position: relative; overflow: hidden; background: #eaf2ed; }
+.doctor-image > img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center top; }
+.doctor-image > img[src="/doctor-amara-jones.jpg"] { object-position: center 20%; }
 .doctor-available { display: flex; align-items: center; gap: 6px; position: absolute; left: 12px; top: 12px; background: rgba(255,255,255,.96); border-radius: 20px; padding: 7px 10px; color: #477362; font-size: 8px; font-weight: 600; box-shadow: 0 3px 9px rgba(23, 55, 39, .08); }
 .doctor-available > span { width: 6px; height: 6px; background: #5cbe8c; border-radius: 50%; }
 .doctor-detail-toggle { position: absolute; width: 29px; height: 29px; right: 11px; top: 11px; border: 0; border-radius: 50%; color: #536983; background: rgba(255,255,255,.95); display: grid; place-items: center; }
@@ -260,7 +260,6 @@ h1, h2, h3, p { margin-top: 0; }
   .how-inner { margin-left: 7vw; margin-right: 7vw; }
   .hero { padding-left: 7vw; padding-right: 7vw; gap: 35px; }
   .doctor-grid { gap: 13px; }
-  .doctor-image { height: 165px; }
 }
 @media (max-width: 900px) {
   .topbar { height: 72px; padding: 0 5vw; gap: 12px; }
@@ -271,7 +270,6 @@ h1, h2, h3, p { margin-top: 0; }
   .hero-description { max-width: 385px; }
   .section-wrap { margin-left: 5vw; margin-right: 5vw; padding-top: 67px; padding-bottom: 70px; }
   .doctor-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  .doctor-image { height: 190px; }
   .directory-controls { align-items: stretch; flex-direction: column-reverse; }
   .search-field { flex-basis: 39px; }
   .how-inner { gap: 43px; }
@@ -317,7 +315,6 @@ h1, h2, h3, p { margin-top: 0; }
   .specialty-chip { padding: 8px 10px; font-size: 9px; }
   .search-field { flex: 0 0 39px; }
   .doctor-grid { grid-template-columns: 1fr; gap: 13px; }
-  .doctor-image { height: 215px; }
   .doctor-card-content { padding: 14px; }
   .doctor-name-row h3 { font-size: 16px; }
   .how-inner { display: block; margin: 0; padding: 53px 23px 49px; }

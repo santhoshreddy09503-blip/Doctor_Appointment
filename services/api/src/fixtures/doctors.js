@@ -82,7 +82,7 @@ exports.doctors = [
         reviews: 142,
         location: "Oak Street Family Practice",
         fee: 65,
-        photo: "https://images.unsplash.com/photo-1582750433449-648ed127bb54?auto=format&fit=crop&w=720&q=85",
+        photo: "/doctor-amara-jones.jpg",
         bio: "Dr. Jones believes that great care starts with listening and making every patient feel at home.",
         availableDays: "Tue – Sat",
     },
